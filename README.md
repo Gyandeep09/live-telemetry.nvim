@@ -2,8 +2,7 @@
 
 See your API's live status codes and latency, inline, right next to the route that served them — no terminal-switching required.
 
-![demo placeholder](docs/demo.png)
-_(Record your own GIF here — see [Capturing a demo](#capturing-a-demo).)_
+<img src="docs/demo.png" alt="LiveTelemetry Demo" width="400"  height="400" align="left">
 
 ## What it does
 
@@ -14,6 +13,8 @@ app.get('/api/users', (req, res) => {   🐉 200 4.2ms
 ```
 
 It also ships a request-log panel and a live statusline/winbar summary, so you get both the inline glance and a fuller picture on demand.
+
+<br clear="left">
 
 ## Features
 
@@ -71,12 +72,10 @@ use({
 
 ```lua
 require("live-telemetry").setup({
-  log_file         = "server.log",  -- absolute path recommended
+  log_file         = "server.log",  
   poll_interval_ms = 300,
   winbar_enabled   = true,
   history_limit    = 200,
-  -- log_pattern and route_patterns are also overridable — see
-  -- lua/live-telemetry/config.lua for the full defaults.
 })
 ```
 
@@ -105,7 +104,6 @@ Inside the panel: `q` / `<Esc>` closes it, `<CR>` refreshes it manually.
 
 ```lua
 require("live-telemetry").statusline()
--- => "📡 12 req · 91.7% ok · 1 err"
 ```
 
 Example with lualine.nvim:
@@ -125,10 +123,6 @@ require("lualine").setup({
 - `panel.lua` and `statusline.lua` render that history as a floating window and a stats string, respectively.
 
 Full reference: `:help live-telemetry`
-
-## Capturing a demo
-
-On Windows, [ScreenToGif](https://www.screentogif.com/) is a solid free option — record a short loop of hitting an endpoint with `curl` while Neovim updates inline, save it as `docs/demo.gif`, and swap it in above.
 
 ## License
 
