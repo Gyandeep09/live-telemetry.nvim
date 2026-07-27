@@ -1,0 +1,143 @@
+*live-telemetry.txt*    Route-level log visualizer for Neovim
+
+License: MIT
+
+==============================================================================
+CONTENTS                                             *live-telemetry-contents*
+
+    1. Introduction ......................... |live-telemetry-introduction|
+    2. Requirements ......................... |live-telemetry-requirements|
+    3. Installation .......................... |live-telemetry-installation|
+    4. Setup and Configuration ................... |live-telemetry-config|
+    5. Commands ............................... |live-telemetry-commands|
+    6. Statusline Integration ............... |live-telemetry-statusline|
+    7. How It Works ........................... |live-telemetry-internals|
+    8. License ................................... |live-telemetry-license|
+
+==============================================================================
+1. Introduction                                *live-telemetry-introduction*
+
+LiveTelemetry.nvim tails your local dev server's log file and shows the
+result of each request — status code and latency — as virtual text right
+next to the route handler that served it. No terminal-switching required.
+
+Status is color-coded: >
+    2xx -> green   4xx -> yellow   5xx -> red   anything else -> white
+<
+==============================================================================
+2. Requirements                                *live-telemetry-requirements*
+
+- Neovim >= 0.10
+- A dev server that appends one line per request to a log file, in the
+  form: >
+      METHOD PATH STATUS LATENCY_MS
+      GET /api/users 200 4.2
+<
+- Filetype detection for your server language (built in for
+  JavaScript/TypeScript/Python/Go).
+
+==============================================================================
+3. Installation                                *live-telemetry-installation*
+
+Using lazy.nvim: >lua
+    {
+      "yourusername/live-telemetry.nvim",
+      config = function()
+        require("live-telemetry").setup({
+          log_file = vim.fn.getcwd() .. "/server.log",
+        })
+      end,
+    }
+<
+Using packer.nvim: >lua
+    use({
+      "yourusername/live-telemetry.nvim",
+      config = function()
+        require("live-telemetry").setup({})
+      end,
+    })
+<
+==============================================================================
+4. Setup and Configuration                          *live-telemetry-config*
+
+>lua
+    require("live-telemetry").setup({
+      log_file          = "server.log",  -- absolute path recommended
+      poll_interval_ms  = 300,           -- how often to check for new lines
+      winbar_enabled    = true,          -- auto-show stats in the winbar
+      history_limit     = 200,           -- entries kept for panel/stats
+      log_pattern       = [[^(%w+)%s+(%S+)%s+(%d+)%s+([%d.]+)]],
+      -- route_patterns and highlights: see lua/live-telemetry/config.lua
+      -- for the full defaults and how to add support for another
+      -- routing style or language.
+    })
+<
+                                                    *live-telemetry-log_file*
+log_file ~
+    Path to the server's log file. Set an ABSOLUTE path — a relative one
+    depends on Neovim's cwd at the moment |:LiveTelemetryStart| runs.
+
+                                          *live-telemetry-winbar_enabled*
+winbar_enabled ~
+    When true, any window displaying a file with recognized routes gets
+    a live "N req · X% ok · N err" summary in its 'winbar'.
+
+==============================================================================
+5. Commands                                        *live-telemetry-commands*
+
+                                                     *:LiveTelemetryStart*
+:LiveTelemetryStart
+    Start watching |live-telemetry-log_file| for new requests.
+
+                                                      *:LiveTelemetryStop*
+:LiveTelemetryStop
+    Stop watching.
+
+                                                    *:LiveTelemetryPanel*
+:LiveTelemetryPanel
+    Toggle a floating window listing recent requests: time, method,
+    path, status, latency — newest first. Inside the panel: `q` or
+    <Esc> closes it, <CR> refreshes it manually.
+
+                                                     *:LiveTelemetryStats*
+:LiveTelemetryStats
+    Print a one-line summary (request count, error rate) via
+    |vim.notify()|.
+
+==============================================================================
+6. Statusline Integration                        *live-telemetry-statusline*
+
+`require("live-telemetry").statusline()` returns a plain string such as
+"📡 12 req · 91.7% ok · 1 err" for use in any statusline plugin.
+
+Example (lualine.nvim): >lua
+    require("lualine").setup({
+      sections = {
+        lualine_x = { require("live-telemetry").statusline },
+      },
+    })
+<
+When |live-telemetry-winbar_enabled| is set, the same summary also
+appears automatically in the winbar — no extra wiring needed.
+
+==============================================================================
+7. How It Works                                    *live-telemetry-internals*
+
+- core.lua polls the log file with |vim.uv| (fs_stat/fs_read) on a timer
+  — no external processes, so no dependency on a `tail` binary.
+- routes.lua scans open buffers with Lua patterns to find route
+  definitions and caches their buffer/line locations.
+- status.lua centralizes the status-code -> icon/highlight mapping, used
+  by both the inline badge and the panel so they can't drift apart.
+- ui.lua renders the inline badge using |nvim_buf_set_extmark()|.
+- history.lua keeps a ring buffer of recent requests for the panel and
+  statusline.
+- panel.lua renders that history in a floating window.
+
+==============================================================================
+8. License                                            *live-telemetry-license*
+
+MIT. See the LICENSE file in the plugin repository.
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norg:
